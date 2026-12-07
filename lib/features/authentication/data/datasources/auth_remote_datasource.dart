@@ -11,10 +11,15 @@ class AuthRemoteDataSource {
     required String password,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
-      '/auth/v1/token',
-      queryParameters: {'grant_type': 'password'},
-      data: {'email': email, 'password': password},
-    );
+  '/auth/v1/token',
+  queryParameters: {
+    'grant_type': 'password',
+  },
+  data: {
+    'email': email.trim(),
+    'password': password,
+  },
+);
 
     final data = response.data;
 
@@ -41,7 +46,7 @@ class AuthRemoteDataSource {
     final data = response.data;
 
     if (data == null || data.length != 1) {
-      throw const FormatException('User profile not found.');
+      throw const FormatException('Invalid user profile response.');
     }
 
     return UserModel.fromJson(Map<String, dynamic>.from(data.first as Map));
@@ -63,7 +68,7 @@ class AuthRemoteDataSource {
     final data = response.data;
 
     if (data == null) {
-      throw const FormatException('Invalid profile response.');
+      throw const FormatException('Invalid profile validation response.');
     }
 
     if (data.isEmpty) {
@@ -71,7 +76,7 @@ class AuthRemoteDataSource {
     }
 
     if (data.length != 1) {
-      throw const FormatException('Unexpected profile response.');
+      throw const FormatException('Invalid user profile response.');
     }
 
     return UserModel.fromJson(Map<String, dynamic>.from(data.first as Map));
@@ -89,14 +94,14 @@ class AuthRemoteDataSource {
     final data = response.data;
 
     if (data == null) {
-      throw const FormatException('Invalid session response.');
+      throw const FormatException('Invalid session refresh response.');
     }
 
     return data;
   }
 
   Future<void> signOut({required String accessToken}) async {
-    await _dio.post<void>(
+    await _dio.post(
       '/auth/v1/logout',
       queryParameters: {'scope': 'local'},
       options: Options(headers: {'Authorization': 'Bearer $accessToken'}),

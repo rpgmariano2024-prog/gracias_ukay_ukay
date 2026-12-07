@@ -1,3 +1,5 @@
+import 'core/config/api_client.dart';
+import 'core/storage/session_refresh_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'theme/app_theme.dart';
 import 'core/routing/auth_gate.dart';
@@ -8,13 +10,19 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await dotenv.load(fileName: '.env');
- 
+
+  final container = ProviderContainer();
+
+  ApiClient.configureSession(
+    container.read(sessionRefreshProvider),
+  );
 
   runApp(
-  const ProviderScope(
-    child: MyApp(),
-  ),
-);
+    UncontrolledProviderScope(
+      container: container,
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {

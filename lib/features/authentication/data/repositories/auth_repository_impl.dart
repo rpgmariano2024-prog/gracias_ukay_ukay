@@ -1,19 +1,18 @@
-
 import 'package:dio/dio.dart';
 
 import '../../../../core/errors/api_exception.dart';
+import '../../../../core/storage/session_manager.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _remoteDataSource;
+  final SessionManager _sessionManager;
 
   AppUser? _currentUser;
-  String? _accessToken;
-  String? _refreshToken;
 
-  AuthRepositoryImpl(this._remoteDataSource);
+  AuthRepositoryImpl(this._remoteDataSource, this._sessionManager);
 
   @override
   Future<AppUser> signIn({
@@ -32,6 +31,7 @@ class AuthRepositoryImpl implements AuthRepository {
       newAccessToken = accessToken;
 
       final refreshToken = response['refresh_token'] as String;
+      final expiresIn = response['expires_in'] as int;
 
       final userData = response['user'] as Map<String, dynamic>;
       final userId = userData['id'] as String;
@@ -42,19 +42,19 @@ class AuthRepositoryImpl implements AuthRepository {
       );
 
       if (!user.isActive) {
-        throw const ApiException(
-          message: 'This account is inactive.',
-        );
+        throw const ApiException(message: 'This account is inactive.');
       }
 
       if (!user.isOwner && !user.isAdmin) {
-        throw const ApiException(
-          message: 'Invalid user role.',
-        );
+        throw const ApiException(message: 'Invalid user role.');
       }
 
-      _accessToken = accessToken;
-      _refreshToken = refreshToken;
+      _sessionManager.startSession(
+        accessToken: accessToken,
+        refreshToken: refreshToken,
+        expiresIn: expiresIn,
+      );
+
       _currentUser = user;
 
       return user;
@@ -63,9 +63,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
       if (newAccessToken != null) {
         try {
-          await _remoteDataSource.signOut(
-            accessToken: newAccessToken,
-          );
+          await _remoteDataSource.signOut(accessToken: newAccessToken);
         } catch (_) {
           // Local session remains cleared.
         }
@@ -79,42 +77,40 @@ class AuthRepositoryImpl implements AuthRepository {
         throw ApiException.fromDioException(error);
       }
 
-      throw const ApiException(
-        message: 'Unable to sign in. Please try again.',
-      );
+      throw const ApiException(message: 'Unable to sign in. Please try again.');
     }
   }
 
   @override
+  @override
   Future<void> signOut() async {
-    final accessToken = _accessToken;
+    final accessToken = _sessionManager.accessToken;
+
+    _clearSession();
 
     try {
       if (accessToken != null) {
-        await _remoteDataSource.signOut(
-          accessToken: accessToken,
-        );
+        await _remoteDataSource.signOut(accessToken: accessToken);
       }
     } on DioException catch (error) {
       throw ApiException.fromDioException(error);
-    } finally {
-      _clearSession();
     }
   }
 
   @override
   Future<AppUser?> getCurrentUser() async {
+    if (!_sessionManager.hasSession) {
+      _currentUser = null;
+      return null;
+    }
+
     return _currentUser;
   }
 
-  bool get hasSession =>
-      _currentUser != null &&
-      _accessToken != null &&
-      _refreshToken != null;
+  bool get hasSession => _currentUser != null && _sessionManager.hasSession;
 
   void _clearSession() {
     _currentUser = null;
-    _accessToken = null;
-    _refreshToken = null;
+    _sessionManager.clearSession();
   }
 }

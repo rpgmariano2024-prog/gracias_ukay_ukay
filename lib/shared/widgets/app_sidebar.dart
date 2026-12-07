@@ -123,6 +123,42 @@ class AppSidebar extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+
+          const Divider(color: Color(0xFFE2E8F0)),
+
+          const SizedBox(height: 8),
+
+          const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Developed by',
+                style: TextStyle(fontSize: 10, color: Color(0xFF64748B)),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'RPG',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 3,
+                  color: Color(0xFF1E293B),
+                ),
+              ),
+              SizedBox(height: 4),
+              Text(
+                '© 2026 RPG. All Rights Reserved.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 9, color: Color(0xFF64748B)),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'Version 1.0.0',
+                style: TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+              ),
+            ],
+          ),
         ],
       ),
     );

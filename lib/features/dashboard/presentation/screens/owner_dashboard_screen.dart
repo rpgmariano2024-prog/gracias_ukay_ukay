@@ -1,3 +1,4 @@
+import 'package:gracias_ukay_ukay/features/purchase_order/presentation/screens/purchase_order_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,7 +45,9 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
       onLogout: () async {
         await ref.read(authProvider.notifier).signOut();
       },
-      child: _buildContent(),
+      child: _selectedItem == AppNavigationItem.purchaseOrder
+    ? const PurchaseOrderScreen(isOwner: true)
+    : _buildContent(),
     );
   }
 

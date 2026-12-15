@@ -1,9 +1,12 @@
+import 'package:gracias_ukay_ukay/features/purchase_order/presentation/screens/purchase_order_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/navigation_item.dart';
 import '../../../authentication/presentation/providers/auth_provider.dart';
+
+import 'package:gracias_ukay_ukay/features/authentication/presentation/providers/permission_provider.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -19,6 +22,15 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     if (!AppNavigationItem.adminItems.contains(item)) {
       return;
     }
+    if (item == AppNavigationItem.purchaseOrder) {
+      final permissionState = ref.read(permissionProvider);
+
+      if (permissionState.isLoading ||
+          permissionState.hasError ||
+          !(permissionState.asData?.value.contains('VIEW_PO') ?? false)) {
+        return;
+      }
+    }
 
     setState(() {
       _selectedItem = item;
@@ -27,6 +39,15 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final permissionState = ref.watch(permissionProvider);
+
+    final permissions = permissionState.isLoading || permissionState.hasError
+        ? <String>{}
+        : permissionState.asData?.value ?? <String>{};
+
+    final canViewPO = permissions.contains('VIEW_PO');
+
+    final canReceiveBales = canViewPO && permissions.contains('RECEIVE_BALES');
     final authState = ref.watch(authProvider);
     final user = authState.asData?.value;
 
@@ -35,7 +56,13 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     }
 
     return AppShell(
-      items: AppNavigationItem.adminItems,
+      items: AppNavigationItem.adminItems.where((item) {
+        if (item == AppNavigationItem.purchaseOrder) {
+          return canViewPO;
+        }
+
+        return true;
+      }).toList(),
       selectedItem: _selectedItem,
       fullName: user.fullName,
       role: user.role,
@@ -43,7 +70,13 @@ class _PosScreenState extends ConsumerState<PosScreen> {
       onLogout: () async {
         await ref.read(authProvider.notifier).signOut();
       },
-      child: _buildContent(),
+      child: _selectedItem == AppNavigationItem.purchaseOrder
+          ? PurchaseOrderScreen(
+              isOwner: false,
+              canView: canViewPO,
+              canReceive: canReceiveBales,
+            )
+          : _buildContent(),
     );
   }
 

@@ -8,6 +8,8 @@ import '../../../authentication/presentation/providers/auth_provider.dart';
 
 import 'package:gracias_ukay_ukay/features/authentication/presentation/providers/permission_provider.dart';
 
+import '../../../product_master/presentation/screens/product_master_screen.dart';
+
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
 
@@ -21,6 +23,17 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   void _selectItem(AppNavigationItem item) {
     if (!AppNavigationItem.adminItems.contains(item)) {
       return;
+    }
+
+    if (item == AppNavigationItem.productMaster) {
+      final permissionState = ref.read(permissionProvider);
+
+      if (permissionState.isLoading ||
+          permissionState.hasError ||
+          !(permissionState.asData?.value.contains('VIEW_PRODUCT_MASTER') ??
+              false)) {
+        return;
+      }
     }
     if (item == AppNavigationItem.purchaseOrder) {
       final permissionState = ref.read(permissionProvider);
@@ -46,6 +59,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         : permissionState.asData?.value ?? <String>{};
 
     final canViewPO = permissions.contains('VIEW_PO');
+    final canViewProductMaster = permissions.contains('VIEW_PRODUCT_MASTER');
 
     final canReceiveBales = canViewPO && permissions.contains('RECEIVE_BALES');
     final authState = ref.watch(authProvider);
@@ -59,6 +73,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
       items: AppNavigationItem.adminItems.where((item) {
         if (item == AppNavigationItem.purchaseOrder) {
           return canViewPO;
+        }
+
+        if (item == AppNavigationItem.productMaster) {
+          return canViewProductMaster;
         }
 
         return true;
@@ -76,6 +94,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
               canView: canViewPO,
               canReceive: canReceiveBales,
             )
+          : _selectedItem == AppNavigationItem.productMaster
+          ? ProductMasterScreen(isOwner: false, canView: canViewProductMaster)
           : _buildContent(),
     );
   }

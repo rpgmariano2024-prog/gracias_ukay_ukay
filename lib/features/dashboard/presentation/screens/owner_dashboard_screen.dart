@@ -2,6 +2,7 @@ import 'package:gracias_ukay_ukay/features/purchase_order/presentation/screens/p
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../product_master/presentation/screens/product_master_screen.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/navigation_item.dart';
 import '../../../authentication/presentation/providers/auth_provider.dart';
@@ -46,8 +47,10 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
         await ref.read(authProvider.notifier).signOut();
       },
       child: _selectedItem == AppNavigationItem.purchaseOrder
-    ? const PurchaseOrderScreen(isOwner: true)
-    : _buildContent(),
+          ? const PurchaseOrderScreen(isOwner: true)
+          : _selectedItem == AppNavigationItem.productMaster
+          ? const ProductMasterScreen(isOwner: true, canView: true)
+          : _buildContent(),
     );
   }
 

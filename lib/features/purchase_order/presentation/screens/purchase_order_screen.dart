@@ -30,6 +30,7 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
   static const primaryBlue = Color(0xFF2563EB);
   static const primaryText = Color(0xFF1E293B);
   static const secondaryText = Color(0xFF64748B);
+  static const borderColor = Color(0xFFE2E8F0);
 
   @override
   void dispose() {
@@ -73,89 +74,36 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
     ref.invalidate(purchaseOrdersProvider(widget.isOwner));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.isOwner && !widget.canView) {
-      return const Center(
-        child: Text('You do not have permission to view Purchase Orders.'),
-      );
-    }
+  String _formatDate(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
 
-    final purchaseOrders = ref.watch(purchaseOrdersProvider(widget.isOwner));
+    final day = date.day.toString().padLeft(2, '0');
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(),
-          const SizedBox(height: 24),
-          _buildToolbar(),
-          const SizedBox(height: 20),
-          Expanded(
-            child: purchaseOrders.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: Colors.red,
-                    ),
-                    const SizedBox(height: 12),
-                    const Text('Unable to load Purchase Orders.'),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _refresh,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
-              data: (orders) => _buildPurchaseOrderTable(orders),
-            ),
-          ),
-        ],
-      ),
-    );
+    return '$month/$day/${date.year}';
   }
 
   Widget _buildHeader() {
     return Row(
       children: [
-        const Icon(Icons.assignment_outlined, size: 32, color: primaryBlue),
-        const SizedBox(width: 12),
         const Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Purchase Order',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: primaryText,
-                ),
-              ),
-              Text(
-                'Manage purchases and receiving records',
-                style: TextStyle(fontSize: 13, color: secondaryText),
-              ),
-            ],
+          child: Text(
+            'Manage purchases and receiving records',
+            style: TextStyle(fontSize: 13, color: secondaryText),
           ),
         ),
-        if (widget.isOwner)
+        OutlinedButton.icon(
+          onPressed: _refresh,
+          icon: const Icon(Icons.refresh, size: 16),
+          label: const Text('Refresh', style: TextStyle(fontSize: 12)),
+        ),
+        if (widget.isOwner) ...[
+          const SizedBox(width: 8),
           FilledButton.icon(
             onPressed: _openCreatePurchaseOrder,
-            icon: const Icon(Icons.add),
-            label: const Text('Create PO'),
-            style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            ),
+            icon: const Icon(Icons.add, size: 16),
+            label: const Text('Create PO', style: TextStyle(fontSize: 12)),
           ),
+        ],
       ],
     );
   }
@@ -166,32 +114,114 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
         Expanded(
           child: TextField(
             controller: _searchController,
+            style: const TextStyle(fontSize: 12),
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
+            decoration: const InputDecoration(
               hintText: 'Search PO or supplier...',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide.none,
+              hintStyle: TextStyle(fontSize: 12),
+              prefixIcon: Icon(Icons.search, size: 18),
+              border: OutlineInputBorder(),
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 10,
               ),
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
         OutlinedButton.icon(
           onPressed: null,
-          icon: const Icon(Icons.calendar_today_outlined),
-          label: const Text('Date Range'),
-        ),
-        const SizedBox(width: 12),
-        IconButton(
-          onPressed: _refresh,
-          tooltip: 'Refresh',
-          icon: const Icon(Icons.refresh),
+          icon: Icon(Icons.calendar_today_outlined, size: 16),
+          label: Text('Date Range', style: TextStyle(fontSize: 12)),
         ),
       ],
+    );
+  }
+
+  Widget _buildTable(List<PurchaseOrder> orders) {
+    if (orders.isEmpty) {
+      return const Center(
+        child: Text(
+          'No Purchase Orders found',
+          style: TextStyle(fontSize: 13, color: secondaryText),
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: constraints.maxWidth),
+              child: DataTable(
+                headingRowHeight: 36,
+                dataRowMinHeight: 34,
+                dataRowMaxHeight: 34,
+                horizontalMargin: 12,
+                columnSpacing: 18,
+                dividerThickness: 0.5,
+                headingTextStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: primaryText,
+                ),
+                dataTextStyle: const TextStyle(
+                  fontSize: 12,
+                  color: Color(0xFF334155),
+                ),
+                headingRowColor: WidgetStateProperty.all(
+                  const Color(0xFFF1F5F9),
+                ),
+                columns: [
+                  const DataColumn(label: Text('PO Number')),
+                  const DataColumn(label: Text('Order Date')),
+                  const DataColumn(label: Text('Supplier')),
+                  if (widget.isOwner)
+                    const DataColumn(label: Text('Ordered'), numeric: true),
+                  const DataColumn(label: Text('Received'), numeric: true),
+                  const DataColumn(label: Text('Action')),
+                ],
+                rows: List.generate(orders.length, (index) {
+                  final order = orders[index];
+
+                  return DataRow(
+                    color: WidgetStateProperty.all(
+                      index.isEven ? Colors.white : const Color(0xFFF8FAFC),
+                    ),
+                    cells: [
+                      DataCell(Text(order.poNumber)),
+                      DataCell(Text(_formatDate(order.orderDate))),
+                      DataCell(Text(order.supplierName)),
+                      if (widget.isOwner)
+                        DataCell(Text(order.totalOrdered?.toString() ?? '—')),
+                      DataCell(Text(order.totalReceived.toString())),
+                      DataCell(
+                        IconButton(
+                          tooltip: 'View Purchase Order',
+                          onPressed: () => _openPurchaseOrderDetails(order),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                            minWidth: 32,
+                            minHeight: 32,
+                          ),
+                          icon: const Icon(
+                            Icons.visibility_outlined,
+                            size: 18,
+                            color: primaryBlue,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -205,110 +235,75 @@ class _PurchaseOrderScreenState extends ConsumerState<PurchaseOrderScreen> {
 
     return Container(
       width: double.infinity,
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: filteredOrders.isEmpty
-                ? const Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.inventory_2_outlined,
-                          size: 56,
-                          color: Color(0xFF94A3B8),
-                        ),
-                        SizedBox(height: 12),
-                        Text(
-                          'No Purchase Orders found',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : SingleChildScrollView(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: MediaQuery.sizeOf(context).width > 1100
-                              ? MediaQuery.sizeOf(context).width - 340
-                              : 760,
-                        ),
-                        child: DataTable(
-                          headingRowColor: WidgetStateProperty.all(
-                            const Color(0xFFF8FAFC),
-                          ),
-                          columns: [
-                            DataColumn(label: Text('PO Number')),
-                            DataColumn(label: Text('Order Date')),
-                            DataColumn(label: Text('Supplier')),
-                            if (widget.isOwner)
-                              DataColumn(label: Text('Ordered'), numeric: true),
-                            DataColumn(label: Text('Received'), numeric: true),
-                            DataColumn(label: Text('Action')),
-                          ],
-                          rows: filteredOrders.map((order) {
-                            return DataRow(
-                              cells: [
-                                DataCell(Text(order.poNumber)),
-                                DataCell(Text(_formatDate(order.orderDate))),
-                                DataCell(Text(order.supplierName)),
-                                if (widget.isOwner)
-                                  DataCell(
-                                    Text(order.totalOrdered?.toString() ?? '—'),
-                                  ),
-                                DataCell(Text(order.totalReceived.toString())),
-                                DataCell(
-                                  IconButton(
-                                    tooltip: 'View Purchase Order',
-                                    onPressed: () =>
-                                        _openPurchaseOrderDetails(order),
-                                    icon: const Icon(
-                                      Icons.visibility_outlined,
-                                      color: primaryBlue,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    ),
-                  ),
-          ),
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Text(
-                  '${filteredOrders.length} records',
-                  style: const TextStyle(color: secondaryText),
-                ),
-                const Spacer(),
-                const Text('Purchase Orders'),
-              ],
-            ),
+          _buildToolbar(),
+          const SizedBox(height: 12),
+          Expanded(child: _buildTable(filteredOrders)),
+          const Divider(height: 12),
+          Text(
+            'Showing ${filteredOrders.length} of '
+            '${orders.length} records',
+            style: const TextStyle(color: secondaryText, fontSize: 11),
           ),
         ],
       ),
     );
   }
 
-  String _formatDate(DateTime date) {
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.isOwner && !widget.canView) {
+      return const Center(
+        child: Text('You do not have permission to view Purchase Orders.'),
+      );
+    }
 
-    return '$month/$day/${date.year}';
+    final purchaseOrders = ref.watch(purchaseOrdersProvider(widget.isOwner));
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(),
+          const SizedBox(height: 12),
+          Expanded(
+            child: purchaseOrders.when(
+              skipLoadingOnRefresh: false,
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stackTrace) => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 40,
+                      color: Colors.red,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('Unable to load Purchase Orders.'),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _refresh,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+              data: _buildPurchaseOrderTable,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

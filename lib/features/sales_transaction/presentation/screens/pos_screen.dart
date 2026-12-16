@@ -9,6 +9,7 @@ import '../../../authentication/presentation/providers/auth_provider.dart';
 import 'package:gracias_ukay_ukay/features/authentication/presentation/providers/permission_provider.dart';
 
 import '../../../product_master/presentation/screens/product_master_screen.dart';
+import '../../../inventory/presentation/screens/inventory_screen.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -26,6 +27,16 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     }
 
     if (item == AppNavigationItem.productMaster) {
+      if (item == AppNavigationItem.inventory) {
+        final permissionState = ref.read(permissionProvider);
+
+        if (permissionState.isLoading ||
+            permissionState.hasError ||
+            !(permissionState.asData?.value.contains('VIEW_INVENTORY') ??
+                false)) {
+          return;
+        }
+      }
       final permissionState = ref.read(permissionProvider);
 
       if (permissionState.isLoading ||
@@ -60,6 +71,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
     final canViewPO = permissions.contains('VIEW_PO');
     final canViewProductMaster = permissions.contains('VIEW_PRODUCT_MASTER');
+    final canViewInventory = permissions.contains('VIEW_INVENTORY');
 
     final canReceiveBales = canViewPO && permissions.contains('RECEIVE_BALES');
     final authState = ref.watch(authProvider);
@@ -78,7 +90,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         if (item == AppNavigationItem.productMaster) {
           return canViewProductMaster;
         }
-
+        if (item == AppNavigationItem.inventory) {
+          return canViewInventory;
+        }
         return true;
       }).toList(),
       selectedItem: _selectedItem,
@@ -96,6 +110,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
             )
           : _selectedItem == AppNavigationItem.productMaster
           ? ProductMasterScreen(isOwner: false, canView: canViewProductMaster)
+          : _selectedItem == AppNavigationItem.inventory
+          ? InventoryScreen(isOwner: false, canView: canViewInventory)
           : _buildContent(),
     );
   }

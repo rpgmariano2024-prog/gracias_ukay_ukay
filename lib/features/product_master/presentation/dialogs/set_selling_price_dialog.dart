@@ -29,7 +29,6 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
 
   String? _selectedPO;
   String? _errorMessage;
-  int _poSelectionRevision = 0;
 
   bool _isLoading = false;
   bool _isSaving = false;
@@ -119,23 +118,12 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
   }
 
   Future<void> _selectPO(String? purchaseOrderId) async {
-    if (purchaseOrderId == null ||
-        purchaseOrderId == _selectedPO ||
-        _isSaving ||
-        _isLoading) {
+    if (purchaseOrderId == null || _isSaving || _isLoading) {
       return;
     }
 
-    final canDiscard = await _confirmDiscard();
-
+    if (!await _confirmDiscard()) return;
     if (!mounted) return;
-
-    if (!canDiscard) {
-      setState(() {
-        _poSelectionRevision++;
-      });
-      return;
-    }
 
     await _loadDetails(purchaseOrderId);
   }
@@ -395,23 +383,31 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
 
   Widget _info({required String label, required String value, Color? color}) {
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 17,
-              color: color ?? const Color(0xFF1E293B),
+      child: Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
             ),
-          ),
-        ],
+            const SizedBox(height: 3),
+            Tooltip(
+              message: value,
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: color ?? const Color(0xFF1E293B),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -423,25 +419,26 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
   }) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(6),
           border: Border.all(color: color.withValues(alpha: 0.20)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            Text(
-              label,
-              style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(width: 6),
             Text(
               '$value',
               style: TextStyle(
                 color: color,
-                fontSize: 24,
+                fontSize: 17,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -458,22 +455,24 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.lock_outline, size: 16, color: Color(0xFF64748B)),
-          const SizedBox(width: 8),
+          const Icon(Icons.lock_outline, size: 14, color: Color(0xFF64748B)),
+          const SizedBox(width: 4),
           Text(
             _formatMoney(_savedPrices[bale.id] ?? 0),
-            style: const TextStyle(color: Color(0xFF64748B)),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
           ),
         ],
       );
     }
 
     return SizedBox(
-      width: 150,
+      width: 130,
+      height: 34,
       child: TextField(
         controller: controller,
         enabled: !_isSaving && !_needsReload,
         textAlign: TextAlign.right,
+        style: const TextStyle(fontSize: 13),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         inputFormatters: [
           FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
@@ -484,8 +483,8 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
           hintText: '0.00',
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 12,
+            horizontal: 8,
+            vertical: 6,
           ),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
         ),
@@ -512,10 +511,16 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
                 headingRowColor: WidgetStateProperty.all(
                   const Color(0xFFF1F5F9),
                 ),
-                columnSpacing: 20,
-                horizontalMargin: 12,
-                dataRowMinHeight: 60,
-                dataRowMaxHeight: 60,
+                columnSpacing: 12,
+                horizontalMargin: 8,
+                headingRowHeight: 34,
+                dataRowMinHeight: 40,
+                dataRowMaxHeight: 44,
+                headingTextStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+                dataTextStyle: const TextStyle(fontSize: 12),
                 columns: const [
                   DataColumn(label: Text('#')),
                   DataColumn(label: Text('Brand')),
@@ -558,7 +563,7 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
                                 : status == 'AVAILABLE'
                                 ? _green
                                 : const Color(0xFF64748B),
-                            fontSize: 12,
+                            fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -584,16 +589,12 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
         '${details.orderDate.year}';
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
             _info(label: 'Supplier', value: details.supplierName),
             _info(label: 'Order Date', value: date),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Row(
-          children: [
             _info(
               label: 'Total Purchase Cost',
               value: _formatMoney(details.totalPurchaseCost),
@@ -605,7 +606,7 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 8),
         Row(
           children: [
             _counter(
@@ -613,9 +614,9 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
               value: totalReceived,
               color: _blue,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             _counter(label: 'Priced', value: _totalPriced, color: _green),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             _counter(
               label: 'Unpriced',
               value: totalReceived - _totalPriced,
@@ -623,21 +624,21 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 8),
         Expanded(child: _buildTable(details)),
-        const Divider(),
+        const Divider(height: 12),
         Row(
           children: [
             const Text(
               'TOTAL SELLING VALUE',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
             ),
             const Spacer(),
             Text(
               _formatMoney(_totalSellingValue),
               style: const TextStyle(
                 color: _blue,
-                fontSize: 22,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -655,63 +656,89 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
     return PopScope(
       canPop: false,
       child: Dialog(
-        insetPadding: const EdgeInsets.all(24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        insetPadding: const EdgeInsets.all(12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         child: SizedBox(
           width: 1180,
           height: 740,
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.sell_outlined, color: _blue, size: 28),
-                    SizedBox(width: 12),
-                    Text(
-                      'Set Selling Price',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
+                    const Icon(Icons.sell_outlined, color: _blue, size: 22),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Set Selling Price',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 260),
+                          child: DropdownButtonFormField<String>(
+                            key: ValueKey(_selectedPO),
+                            initialValue: _selectedPO,
+                            isExpanded: true,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF1E293B),
+                            ),
+                            decoration: InputDecoration(
+                              labelText: 'Purchase Order',
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                            items: orders.map((entry) {
+                              return DropdownMenuItem<String>(
+                                value: entry.key,
+                                child: Text(entry.value),
+                              );
+                            }).toList(),
+                            onChanged: _isLoading || _isSaving
+                                ? null
+                                : _selectPO,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('$_selectedPO-$_poSelectionRevision'),
-                  initialValue: _selectedPO,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Purchase Order',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  items: orders.map((entry) {
-                    return DropdownMenuItem<String>(
-                      value: entry.key,
-                      child: Text(entry.value),
-                    );
-                  }).toList(),
-                  onChanged: _isLoading || _isSaving ? null : _selectPO,
-                ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 8),
                 if (_errorMessage != null) ...[
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFEF2F2),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       _errorMessage!,
-                      style: const TextStyle(color: Color(0xFFDC2626)),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFFDC2626),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 6),
                 ],
                 Expanded(
                   child: _isLoading
@@ -726,8 +753,8 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
                           ),
                         ),
                 ),
-                const SizedBox(height: 16),
-                const Divider(),
+                const SizedBox(height: 8),
+                const Divider(height: 8),
                 Row(
                   children: [
                     OutlinedButton.icon(
@@ -738,17 +765,17 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
                               _needsReload
                           ? null
                           : _clearChanges,
-                      icon: const Icon(Icons.clear_all),
+                      icon: const Icon(Icons.clear_all, size: 18),
                       label: const Text('Clear'),
                     ),
                     if (_needsReload ||
                         (_details == null && _selectedPO != null)) ...[
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 8),
                       OutlinedButton.icon(
                         onPressed: _isLoading || _isSaving
                             ? null
                             : _reloadAfterError,
-                        icon: const Icon(Icons.refresh),
+                        icon: const Icon(Icons.refresh, size: 18),
                         label: const Text('Reload'),
                       ),
                     ],
@@ -757,7 +784,7 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
                       onPressed: _isSaving || _isLoading ? null : _closeDialog,
                       child: const Text('Close'),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     FilledButton.icon(
                       onPressed:
                           _details == null ||
@@ -776,7 +803,7 @@ class _SetSellingPriceDialogState extends ConsumerState<SetSellingPriceDialog> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(Icons.save_outlined),
+                          : const Icon(Icons.save_outlined, size: 18),
                       label: Text(_isSaving ? 'Saving...' : 'Save Prices'),
                     ),
                   ],

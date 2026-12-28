@@ -9,6 +9,7 @@ import '../../domain/entities/edit_purchase_order.dart';
 import '../../domain/entities/edit_purchase_order_items.dart';
 import '../../domain/entities/correct_receiving.dart';
 import '../providers/purchase_order_provider.dart';
+import '../../../brand_master/presentation/providers/brand_provider.dart';
 
 class EditPurchaseOrderDialog extends ConsumerStatefulWidget {
   final PurchaseOrderDetails details;
@@ -59,14 +60,29 @@ class _EditPurchaseOrderDialogState
     extends ConsumerState<EditPurchaseOrderDialog> {
   static const primaryBlue = Color(0xFF2563EB);
 
-  static const brands = [
-    'ALOHA',
-    'GOLDRAGS',
-    'ULTIMA',
-    'MARUTI',
-    'SUPREMO',
-    'JAPAN',
-  ];
+  List<String> get brands {
+    final data = ref.read(activeBrandsProvider).asData?.value;
+
+    return data?.map((brand) => brand.brandName).toList(growable: false)
+        ?? const <String>[];
+  }
+
+  List<DropdownMenuItem<String>> _brandOptions(String selected) {
+    final active = brands;
+
+    return [
+      if (selected.isNotEmpty && !active.contains(selected))
+        DropdownMenuItem<String>(
+          value: selected,
+          enabled: false,
+          child: Text(selected, overflow: TextOverflow.ellipsis),
+        ),
+      ...active.map((name) => DropdownMenuItem<String>(
+        value: name,
+        child: Text(name, overflow: TextOverflow.ellipsis),
+      )),
+    ];
+  }
 
   final _formKey = GlobalKey<FormState>();
 
@@ -303,6 +319,32 @@ class _EditPurchaseOrderDialogState
       }
 
       if (_orderedItemsChanged()) {
+        final brandState = ref.read(activeBrandsProvider);
+        final activeNames = brands.toSet();
+
+        final ready = brandState.asData != null &&
+            !brandState.isLoading &&
+            !brandState.hasError;
+
+        final invalid = _items.any((item) {
+          final retained = widget.details.items.any((old) {
+            return item.id != null &&
+                old.id == item.id &&
+                old.brand == item.brand &&
+                old.matCode == item.matCode.text.trim().toUpperCase();
+          });
+
+          return !retained &&
+              (!ready || !activeNames.contains(item.brand));
+        });
+
+        if (invalid) {
+          _showMessage(
+            'Select an active brand when adding or changing a product.',
+            error: true,
+          );
+          return false;
+        }
         final request = EditPurchaseOrderItems(
           requestId: _requestId(),
           purchaseOrderId: order.id,
@@ -566,12 +608,7 @@ class _EditPurchaseOrderDialogState
                   value: '',
                   child: Text('Select Brand'),
                 ),
-                ...brands.map((brand) {
-                  return DropdownMenuItem<String>(
-                    value: brand,
-                    child: Text(brand),
-                  );
-                }),
+                ..._brandOptions(item.brand),
               ],
               validator: _requiredField,
               onChanged: canEditOrdered
@@ -786,6 +823,7 @@ class _EditPurchaseOrderDialogState
 
   @override
   Widget build(BuildContext context) {
+    final brandState = ref.watch(activeBrandsProvider);
     final order = widget.details.order;
 
     final generalReadOnly = _hasReceiving || _locked;
@@ -856,6 +894,17 @@ class _EditPurchaseOrderDialogState
 
                   const SizedBox(height: 24),
 
+                  if (!_hasReceiving && brandState.isLoading)
+                    const LinearProgressIndicator(minHeight: 2),
+                  if (!_hasReceiving && brandState.hasError)
+                    TextButton.icon(
+                      onPressed: () => ref.invalidate(activeBrandsProvider),
+                      icon: const Icon(Icons.refresh, size: 16),
+                      label: const Text('Unable to load brands. Retry'),
+                    ),
+                  if (!_hasReceiving &&
+                      brandState.asData?.value.isEmpty == true)
+                    const Text('No active brands available for new items.'),
                   _buildItemsTable(),
 
                   const SizedBox(height: 24),

@@ -1,0 +1,15 @@
+ .../screens/owner_dashboard_screen.dart            |   7 [32m+[m[31m-[m
+ .../product_master_remote_datasource.dart          | 121 [32m++++[m
+ .../data/models/product_bale_model.dart            |  29 [32m+[m
+ .../data/models/product_pricing_details_model.dart |  31 [32m+[m
+ .../data/models/set_selling_price_model.dart       |  12 [32m+[m
+ .../product_master_repository_impl.dart            |  37 [32m+[m
+ .../domain/entities/product_bale.dart              |  27 [32m+[m
+ .../domain/entities/product_pricing_details.dart   |  33 [32m+[m
+ .../domain/entities/set_selling_price.dart         |   6 [32m+[m
+ .../repositories/product_master_repository.dart    |  13 [32m+[m
+ .../dialogs/set_selling_price_dialog.dart          | 791 [32m+++++++++++++++++++++[m
+ .../providers/product_master_provider.dart         |  54 [32m++[m
+ .../screens/product_master_screen.dart             | 526 [32m++++++++++++++[m
+ .../presentation/screens/pos_screen.dart           |  20 [32m+[m
+ 14 files changed, 1705 insertions(+), 2 deletions(-)

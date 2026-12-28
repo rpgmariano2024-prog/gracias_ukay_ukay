@@ -1,3 +1,4 @@
+import 'package:gracias_ukay_ukay/features/sales_history/presentation/screens/sales_history_screen.dart';
 import 'package:gracias_ukay_ukay/features/purchase_order/presentation/screens/purchase_order_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,11 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/navigation_item.dart';
 import '../../../authentication/presentation/providers/auth_provider.dart';
-
-import 'package:gracias_ukay_ukay/features/authentication/presentation/providers/permission_provider.dart';
-
+import '../../../authentication/presentation/providers/permission_provider.dart';
 import '../../../product_master/presentation/screens/product_master_screen.dart';
 import '../../../inventory/presentation/screens/inventory_screen.dart';
+import 'sales_transaction_screen.dart';
+import '../../../business_information/presentation/screens/business_information_screen.dart';
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
@@ -21,39 +22,52 @@ class PosScreen extends ConsumerStatefulWidget {
 class _PosScreenState extends ConsumerState<PosScreen> {
   AppNavigationItem _selectedItem = AppNavigationItem.salesTransaction;
 
-  void _selectItem(AppNavigationItem item) {
+  bool _canAccessItem(AppNavigationItem item, Set<String> permissions) {
+    if (item == AppNavigationItem.settings) {
+      return true;
+    }
     if (!AppNavigationItem.adminItems.contains(item)) {
-      return;
+      return false;
+    }
+    if (item == AppNavigationItem.salesHistory) {
+      return permissions.contains('VIEW_SALES_HISTORY');
+    }
+
+    if (item == AppNavigationItem.purchaseOrder) {
+      return permissions.contains('VIEW_PO');
     }
 
     if (item == AppNavigationItem.productMaster) {
-      if (item == AppNavigationItem.inventory) {
-        final permissionState = ref.read(permissionProvider);
-
-        if (permissionState.isLoading ||
-            permissionState.hasError ||
-            !(permissionState.asData?.value.contains('VIEW_INVENTORY') ??
-                false)) {
-          return;
-        }
-      }
-      final permissionState = ref.read(permissionProvider);
-
-      if (permissionState.isLoading ||
-          permissionState.hasError ||
-          !(permissionState.asData?.value.contains('VIEW_PRODUCT_MASTER') ??
-              false)) {
-        return;
-      }
+      return permissions.contains('VIEW_PRODUCT_MASTER');
     }
-    if (item == AppNavigationItem.purchaseOrder) {
-      final permissionState = ref.read(permissionProvider);
 
-      if (permissionState.isLoading ||
-          permissionState.hasError ||
-          !(permissionState.asData?.value.contains('VIEW_PO') ?? false)) {
-        return;
-      }
+    if (item == AppNavigationItem.inventory) {
+      return permissions.contains('VIEW_INVENTORY');
+    }
+
+    if (item == AppNavigationItem.salesTransaction) {
+      return permissions.contains('CREATE_TRANSACTION') ||
+          permissions.contains('RESUME_TRANSACTION');
+    }
+
+    return true;
+  }
+
+  void _selectItem(AppNavigationItem item) {
+    final user = ref.read(authProvider).asData?.value;
+
+    if (user == null || !user.isAdmin || !user.isActive) {
+      return;
+    }
+
+    final permissionState = ref.read(permissionProvider);
+
+    final permissions = permissionState.isLoading || permissionState.hasError
+        ? <String>{}
+        : permissionState.asData?.value ?? <String>{};
+
+    if (!_canAccessItem(item, permissions)) {
+      return;
     }
 
     setState(() {
@@ -63,60 +77,112 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authState = ref.watch(authProvider);
+    final user = authState.asData?.value;
+
     final permissionState = ref.watch(permissionProvider);
+
+    if (user == null || !user.isAdmin || !user.isActive) {
+      return const Scaffold(body: Center(child: Text('Access denied.')));
+    }
 
     final permissions = permissionState.isLoading || permissionState.hasError
         ? <String>{}
         : permissionState.asData?.value ?? <String>{};
 
     final canViewPO = permissions.contains('VIEW_PO');
-    final canViewProductMaster = permissions.contains('VIEW_PRODUCT_MASTER');
-    final canViewInventory = permissions.contains('VIEW_INVENTORY');
 
     final canReceiveBales = canViewPO && permissions.contains('RECEIVE_BALES');
-    final authState = ref.watch(authProvider);
-    final user = authState.asData?.value;
 
-    if (user == null || !user.isAdmin || !user.isActive) {
-      return const Scaffold(body: Center(child: Text('Access denied.')));
+    final canViewProductMaster = permissions.contains('VIEW_PRODUCT_MASTER');
+
+    final canViewInventory = permissions.contains('VIEW_INVENTORY');
+
+    final canCreateTransaction = permissions.contains('CREATE_TRANSACTION');
+
+    final canResumeTransaction = permissions.contains('RESUME_TRANSACTION');
+
+    final canRecordPayment = permissions.contains('RECORD_PAYMENT');
+
+    final canConfirmRelease = permissions.contains('CONFIRM_RELEASE');
+
+    final visibleItems = AppNavigationItem.adminItems.where((item) {
+      return _canAccessItem(item, permissions);
+    }).toList();
+
+    final activeItem = visibleItems.contains(_selectedItem)
+        ? _selectedItem
+        : visibleItems.isNotEmpty
+        ? visibleItems.first
+        : _selectedItem;
+
+    Widget content;
+
+    if (permissionState.isLoading) {
+      content = const Center(child: CircularProgressIndicator());
+    } else if (permissionState.hasError) {
+      content = Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Unable to load permissions.'),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () {
+                ref.invalidate(permissionProvider);
+              },
+              icon: const Icon(Icons.refresh),
+              label: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    } else if (!_canAccessItem(activeItem, permissions)) {
+      content = const Center(child: Text('Access denied.'));
+    } else if (activeItem == AppNavigationItem.purchaseOrder) {
+      content = PurchaseOrderScreen(
+        isOwner: false,
+        canView: canViewPO,
+        canReceive: canReceiveBales,
+      );
+    } else if (activeItem == AppNavigationItem.productMaster) {
+      content = ProductMasterScreen(
+        isOwner: false,
+        canView: canViewProductMaster,
+      );
+    } else if (activeItem == AppNavigationItem.inventory) {
+      content = InventoryScreen(isOwner: false, canView: canViewInventory);
+    } else if (activeItem == AppNavigationItem.salesTransaction) {
+      content = SalesTransactionScreen(
+        canCreateTransaction: canCreateTransaction,
+        canResumeTransaction: canResumeTransaction,
+        canRecordPayment: canRecordPayment,
+        canConfirmRelease: canConfirmRelease,
+      );
+    } else {
+      content = _buildContent(activeItem);
     }
 
     return AppShell(
-      items: AppNavigationItem.adminItems.where((item) {
-        if (item == AppNavigationItem.purchaseOrder) {
-          return canViewPO;
-        }
-
-        if (item == AppNavigationItem.productMaster) {
-          return canViewProductMaster;
-        }
-        if (item == AppNavigationItem.inventory) {
-          return canViewInventory;
-        }
-        return true;
-      }).toList(),
-      selectedItem: _selectedItem,
+      items: visibleItems,
+      selectedItem: activeItem,
       fullName: user.fullName,
       role: user.role,
       onItemSelected: _selectItem,
       onLogout: () async {
         await ref.read(authProvider.notifier).signOut();
       },
-      child: _selectedItem == AppNavigationItem.purchaseOrder
-          ? PurchaseOrderScreen(
-              isOwner: false,
-              canView: canViewPO,
-              canReceive: canReceiveBales,
-            )
-          : _selectedItem == AppNavigationItem.productMaster
-          ? ProductMasterScreen(isOwner: false, canView: canViewProductMaster)
-          : _selectedItem == AppNavigationItem.inventory
-          ? InventoryScreen(isOwner: false, canView: canViewInventory)
-          : _buildContent(),
+      child: content,
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent(AppNavigationItem item) {
+    if (item == AppNavigationItem.settings) {
+      return const BusinessInformationScreen();
+    }
+    if (item == AppNavigationItem.salesHistory) {
+      return const SalesHistoryScreen();
+    }
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -129,14 +195,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                _selectedItem.icon,
-                size: 56,
-                color: const Color(0xFF2563EB),
-              ),
+              Icon(item.icon, size: 56, color: const Color(0xFF2563EB)),
               const SizedBox(height: 16),
               Text(
-                _selectedItem.label,
+                item.label,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 24,

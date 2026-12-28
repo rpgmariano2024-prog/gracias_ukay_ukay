@@ -37,7 +37,10 @@ class ApiInterceptor extends Interceptor {
       return;
     }
 
-    final isProtectedRequest = requestUri.path.startsWith('/rest/v1/');
+    final isProtectedRequest =
+    requestUri.path.startsWith('/rest/v1/') ||
+    (requestUri.path == '/auth/v1/user' &&
+        options.method.toUpperCase() == 'PUT');
 
     final hasAuthorization = options.headers.keys.any(
       (key) => key.toLowerCase() == 'authorization',

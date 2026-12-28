@@ -50,3 +50,17 @@ app.*.map.json
 .env
 .env.*
 !.env.example
+
+# Sensitive configuration
+.env
+.env.*
+!.env.example
+
+# Local backups
+backups/
+*.bak
+*.dump
+
+# Generated files
+build/
+.dart_tool/

@@ -8,7 +8,8 @@ enum AppNavigationItem {
   salesTransaction('Sales Transaction', Icons.shopping_cart_outlined),
   salesHistory('Sales History', Icons.history),
   reports('Reports', Icons.bar_chart_outlined),
-  settings('Settings', Icons.settings_outlined);
+  settings('Settings', Icons.settings_outlined),
+  brandMaster('Brand Master List', Icons.label_outline);
 
   const AppNavigationItem(this.label, this.icon);
 
@@ -19,6 +20,7 @@ enum AppNavigationItem {
     dashboard,
     purchaseOrder,
     productMaster,
+    brandMaster,
     inventory,
     salesHistory,
     reports,

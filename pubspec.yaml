@@ -38,6 +38,9 @@ dependencies:
   dio: ^5.11.1
   flutter_riverpod: ^3.5.0
   flutter_dotenv: ^6.0.2
+  pdf: ^3.14.0
+  printing: ^6.0.0
+  web: ^1.1.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

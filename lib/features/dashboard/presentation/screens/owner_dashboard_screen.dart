@@ -1,12 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../product_master/presentation/screens/product_master_screen.dart';
-import '../../../inventory/presentation/screens/inventory_screen.dart';
-import '../../../purchase_order/presentation/screens/purchase_order_screen.dart';
 import '../../../../shared/layouts/app_shell.dart';
 import '../../../../shared/layouts/navigation_item.dart';
+
 import '../../../authentication/presentation/providers/auth_provider.dart';
+import '../../../purchase_order/presentation/screens/purchase_order_screen.dart';
+import '../../../product_master/presentation/screens/product_master_screen.dart';
+import '../../../brand_master/presentation/screens/brand_master_screen.dart';
+import '../../../inventory/presentation/screens/inventory_screen.dart';
+import '../../../sales_history/presentation/screens/sales_history_screen.dart';
+import '../../../sales_report/presentation/screens/sales_report_screen.dart';
+import '../../../business_information/presentation/screens/business_information_screen.dart';
+
+import 'owner_dashboard_content.dart';
 
 class OwnerDashboardScreen extends ConsumerStatefulWidget {
   const OwnerDashboardScreen({super.key});
@@ -19,23 +26,20 @@ class OwnerDashboardScreen extends ConsumerStatefulWidget {
 class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
   AppNavigationItem _selectedItem = AppNavigationItem.dashboard;
 
-  void _selectItem(AppNavigationItem item) {
-    if (!AppNavigationItem.ownerItems.contains(item)) {
-      return;
-    }
-
-    setState(() {
-      _selectedItem = item;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+
+    if (authState.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     final user = authState.asData?.value;
 
-    if (user == null || !user.isOwner || !user.isActive) {
-      return const Scaffold(body: Center(child: Text('Access denied.')));
+    if (user == null || !user.isActive || !user.isOwner) {
+      return const Scaffold(
+        body: Center(child: Text('Owner dashboard access required.')),
+      );
     }
 
     return AppShell(
@@ -43,58 +47,58 @@ class _OwnerDashboardScreenState extends ConsumerState<OwnerDashboardScreen> {
       selectedItem: _selectedItem,
       fullName: user.fullName,
       role: user.role,
-      onItemSelected: _selectItem,
+
+      onItemSelected: (item) {
+        if (!AppNavigationItem.ownerItems.contains(item)) {
+          return;
+        }
+
+        setState(() {
+          _selectedItem = item;
+        });
+      },
+
       onLogout: () async {
         await ref.read(authProvider.notifier).signOut();
       },
-      child: _selectedItem == AppNavigationItem.purchaseOrder
-          ? const PurchaseOrderScreen(isOwner: true)
-          : _selectedItem == AppNavigationItem.productMaster
-          ? const ProductMasterScreen(isOwner: true, canView: true)
-          : _selectedItem == AppNavigationItem.inventory
-          ? const InventoryScreen(isOwner: true, canView: true)
-          : _buildContent(),
+
+      child: _buildContent(),
     );
   }
 
   Widget _buildContent() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Center(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                _selectedItem.icon,
-                size: 56,
-                color: const Color(0xFF2563EB),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _selectedItem.label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Module under development.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    if (_selectedItem == AppNavigationItem.dashboard) {
+      return const OwnerDashboardContent();
+    }
+
+    if (_selectedItem == AppNavigationItem.purchaseOrder) {
+      return const PurchaseOrderScreen(isOwner: true);
+    }
+
+    if (_selectedItem == AppNavigationItem.productMaster) {
+      return const ProductMasterScreen(isOwner: true, canView: true);
+    }
+
+    if (_selectedItem == AppNavigationItem.brandMaster) {
+      return const BrandMasterScreen();
+    }
+
+    if (_selectedItem == AppNavigationItem.inventory) {
+      return const InventoryScreen(isOwner: true, canView: true);
+    }
+
+    if (_selectedItem == AppNavigationItem.salesHistory) {
+      return const SalesHistoryScreen();
+    }
+
+    if (_selectedItem == AppNavigationItem.reports) {
+      return const SalesReportScreen();
+    }
+
+    if (_selectedItem == AppNavigationItem.settings) {
+      return const BusinessInformationScreen();
+    }
+
+    return const Center(child: Text('Module unavailable.'));
   }
 }

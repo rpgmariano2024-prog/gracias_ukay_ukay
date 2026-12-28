@@ -12,44 +12,30 @@ import '../../domain/entities/receive_purchase_order_item.dart';
 class PurchaseOrderRepositoryImpl implements PurchaseOrderRepository {
   final PurchaseOrderRemoteDataSource remoteDataSource;
 
-  PurchaseOrderRepositoryImpl({
-    required this.remoteDataSource,
-  });
+  PurchaseOrderRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<List<PurchaseOrder>> getPurchaseOrders({
-    required bool isOwner,
-  }) {
-    return remoteDataSource.getPurchaseOrders(
-      isOwner: isOwner,
-    );
+  Future<List<PurchaseOrder>> getPurchaseOrders({required bool isOwner}) {
+    return remoteDataSource.getPurchaseOrders(isOwner: isOwner);
   }
 
   @override
-  Future<String> createPurchaseOrder(
-    CreatePurchaseOrder order,
-  ) {
+  Future<String> createPurchaseOrder(CreatePurchaseOrder order) {
     return remoteDataSource.createPurchaseOrder(order);
   }
 
   @override
-  Future<void> editPurchaseOrder(
-    EditPurchaseOrder order,
-  ) {
+  Future<void> editPurchaseOrder(EditPurchaseOrder order) {
     return remoteDataSource.editPurchaseOrder(order);
   }
 
   @override
-  Future<void> editPurchaseOrderItems(
-    EditPurchaseOrderItems order,
-  ) {
+  Future<void> editPurchaseOrderItems(EditPurchaseOrderItems order) {
     return remoteDataSource.editPurchaseOrderItems(order);
   }
 
   @override
-  Future<void> correctReceiving(
-    CorrectReceiving correction,
-  ) {
+  Future<void> correctReceiving(CorrectReceiving correction) {
     return remoteDataSource.correctReceiving(correction);
   }
 
@@ -74,9 +60,7 @@ class PurchaseOrderRepositoryImpl implements PurchaseOrderRepository {
   }
 
   @override
-  Future<void> receivePurchaseOrderItem(
-    ReceivePurchaseOrderItem item,
-  ) {
+  Future<void> receivePurchaseOrderItem(ReceivePurchaseOrderItem item) {
     return remoteDataSource.receivePurchaseOrderItem(item);
   }
 }
